@@ -411,7 +411,7 @@ class ZipLongest(Zip):
 
     def __repr__(self) -> str:
         sweeps_repr = ', '.join(repr(s) for s in self.sweeps)
-        return f'cirq_google.ZipLongest({sweeps_repr})'
+        return f'cirq.ZipLongest({sweeps_repr})'
 
     def __str__(self) -> str:
         sweeps_repr = ', '.join(repr(s) for s in self.sweeps)

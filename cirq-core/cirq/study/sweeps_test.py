@@ -100,8 +100,10 @@ def test_zip_longest() -> None:
     )
     assert (
         repr(sweep)
-        == 'cirq_google.ZipLongest(cirq.Points(\'a\', [1, 2, 3]), cirq.Points(\'b\', [4, 5, 6, 7]))'
+        == 'cirq.ZipLongest(cirq.Points(\'a\', [1, 2, 3]), cirq.Points(\'b\', [4, 5, 6, 7]))'
     )
+    cirq.testing.assert_equivalent_repr(sweep)
+    cirq.testing.assert_equivalent_repr(cirq.ZipLongest())
 
 
 def test_zip_longest_compatibility() -> None:
