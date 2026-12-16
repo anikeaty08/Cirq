@@ -43,13 +43,13 @@ class StabilizerSampler(sampler.Sampler):
         results: list[cirq.Result] = []
         for param_resolver in cirq.to_resolvers(params):
             resolved_circuit = cirq.resolve_parameters(program, param_resolver)
-            measurements = self._run(resolved_circuit, repetitions=repetitions)
-            results.append(cirq.ResultDict(params=param_resolver, measurements=measurements))
+            records = self._run(resolved_circuit, repetitions=repetitions)
+            results.append(cirq.ResultDict(params=param_resolver, records=records))
         return results
 
     def _run(self, circuit: cirq.AbstractCircuit, repetitions: int) -> dict[str, np.ndarray]:
 
-        measurements: dict[str, list[np.ndarray]] = {
+        records: dict[str, list[np.ndarray]] = {
             key: [] for key in protocols.measurement_key_names(circuit)
         }
         qubits = circuit.all_qubits()
@@ -61,7 +61,9 @@ class StabilizerSampler(sampler.Sampler):
             for op in circuit.all_operations():
                 protocols.act_on(op, state)
 
-            for k, v in state.log_of_measurement_results.items():
-                measurements[k].append(np.array(v, dtype=np.uint8))
+            # Use the full records rather than `log_of_measurement_results`, which only keeps
+            # the last result of a measurement key that is measured more than once.
+            for k, v in state.classical_data.records.items():
+                records[str(k)].append(np.array(v, dtype=np.uint8))
 
-        return {k: np.array(v) for k, v in measurements.items()}
+        return {k: np.array(v) for k, v in records.items()}

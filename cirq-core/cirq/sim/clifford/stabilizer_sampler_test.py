@@ -37,3 +37,25 @@ def test_reset() -> None:
     assert sampler.sample(c)['q(0)'][0] == 0
     c = cirq.Circuit(cirq.reset(q), cirq.measure(q))
     assert sampler.sample(c)['q(0)'][0] == 0
+
+
+def test_repeated_measurement_key() -> None:
+    q = cirq.LineQubit(0)
+    c = cirq.Circuit(cirq.X(q), cirq.measure(q, key='m'), cirq.X(q), cirq.measure(q, key='m'))
+    result = cirq.StabilizerSampler().run(c, repetitions=3)
+    np.testing.assert_array_equal(result.records['m'], [[[1], [0]]] * 3)
+    assert result.records['m'].shape == cirq.Simulator().run(c, repetitions=3).records['m'].shape
+
+
+def test_repeated_measurement_key_multi_qubit() -> None:
+    a, b = cirq.LineQubit.range(2)
+    c = cirq.Circuit(
+        cirq.X(a),
+        cirq.measure(a, b, key='m'),
+        cirq.X(b),
+        cirq.measure(a, b, key='m'),
+        cirq.measure(b, key='n'),
+    )
+    result = cirq.StabilizerSampler().run(c, repetitions=2)
+    np.testing.assert_array_equal(result.records['m'], [[[1, 0], [1, 1]]] * 2)
+    np.testing.assert_array_equal(result.records['n'], [[[1]]] * 2)
