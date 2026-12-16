@@ -831,3 +831,26 @@ def test_confusion_channel_consistency() -> None:
         shape=(2, 2),
     )
     cirq.testing.assert_has_consistent_apply_channel(two_q_chan)
+
+
+def test_defer_measurements_with_sympy_condition_can_be_compiled() -> None:
+    a, b, c = cirq.LineQubit.range(3)
+    x, y = sympy.symbols('x y')
+    circuit = cirq.Circuit(
+        cirq.H(a),
+        cirq.H(b),
+        cirq.measure(a, key='x'),
+        cirq.measure(b, key='y'),
+        cirq.X(c).with_classical_controls(sympy.Xor(x, y)),
+        cirq.measure(c, key='o'),
+    )
+    deferred = cirq.defer_measurements(circuit)
+    gateset = cirq.CZTargetGateset()
+    compiled = cirq.optimize_for_target_gateset(deferred, gateset=gateset)
+    assert gateset.validate(compiled)
+    assert cirq.qasm(deferred)
+
+    result = cirq.Simulator(seed=1).run(compiled, repetitions=100)
+    np.testing.assert_array_equal(
+        result.records['o'], np.logical_xor(result.records['x'], result.records['y'])
+    )

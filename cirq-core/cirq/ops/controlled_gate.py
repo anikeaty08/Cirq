@@ -150,6 +150,18 @@ class ControlledGate(raw_types.Gate):
         if self != controlled_sub_gate:
             return controlled_sub_gate.on(*qubits)
 
+        # A sum of products of control values is a set of distinct full assignments of the
+        # control qubits, so the gate is the product of one gate controlled by each assignment.
+        if isinstance(self.control_values, cv.SumOfProducts):
+            return [
+                self.sub_gate.controlled(
+                    self.num_controls(),
+                    cv.ProductOfSums([(value,) for value in assignment]),
+                    self.control_qid_shape,
+                ).on(*qubits)
+                for assignment in self.control_values.expand()
+            ]
+
         # Try decomposing the subgate next.
         result = protocols.decompose_once_with_qubits(
             self.sub_gate,

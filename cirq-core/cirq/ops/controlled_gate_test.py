@@ -834,3 +834,56 @@ def test_controlled_phase_extracted_before_decomposition(gate_type, test_shift) 
     np.testing.assert_allclose(
         cirq.unitary(cirq.Circuit(shifted_decomposition)), cirq.unitary(shifted_op), atol=1e-10
     )
+
+
+@pytest.mark.parametrize(
+    'sub_gate',
+    [
+        cirq.X,
+        cirq.H,
+        cirq.Y**0.3,
+        cirq.CZ,
+        cirq.GlobalPhaseGate(1j),
+        cirq.MatrixGate(cirq.testing.random_unitary(2, random_state=1234)),
+    ],
+)
+@pytest.mark.parametrize(
+    'terms', [[[0, 1], [1, 0]], [[0, 0], [1, 1]], [[0, 0, 1], [1, 1, 0], [0, 1, 0]]]
+)
+def test_decompose_sum_of_products_controls(sub_gate, terms) -> None:
+    gate = cirq.ControlledGate(sub_gate, control_values=cirq.SumOfProducts(terms))
+    qubits = cirq.LineQubit.range(cirq.num_qubits(gate))
+    op = gate.on(*qubits)
+
+    decomposed = cirq.decompose_once(op)
+    np.testing.assert_allclose(
+        cirq.Circuit(decomposed).unitary(qubit_order=qubits), cirq.unitary(gate), atol=1e-8
+    )
+    cirq.testing.assert_allclose_up_to_global_phase(
+        cirq.Circuit(cirq.decompose(op)).unitary(qubit_order=qubits), cirq.unitary(gate), atol=1e-6
+    )
+
+
+def test_decompose_sum_of_products_controls_into_product_of_sums() -> None:
+    sub_gate = cirq.MatrixGate(cirq.testing.random_unitary(2, random_state=1234))
+    terms = [[0, 0, 1], [1, 1, 0], [0, 1, 0], [0, 0, 1]]
+    gate = cirq.ControlledGate(sub_gate, control_values=cirq.SumOfProducts(terms))
+    qubits = cirq.LineQubit.range(4)
+    decomposed = cirq.decompose_once(gate.on(*qubits))
+    # Duplicate terms are applied only once.
+    assert decomposed == [
+        cirq.ControlledGate(sub_gate, control_values=[0, 0, 1]).on(*qubits),
+        cirq.ControlledGate(sub_gate, control_values=[0, 1, 0]).on(*qubits),
+        cirq.ControlledGate(sub_gate, control_values=[1, 1, 0]).on(*qubits),
+    ]
+
+
+def test_decompose_sum_of_products_controls_qudits() -> None:
+    gate = cirq.ControlledGate(
+        cirq.X, control_values=cirq.SumOfProducts([[2, 0], [1, 1]]), control_qid_shape=(3, 2)
+    )
+    qubits = cirq.LineQid.for_qid_shape(cirq.qid_shape(gate))
+    decomposed = cirq.decompose_once(gate.on(*qubits))
+    np.testing.assert_allclose(
+        cirq.Circuit(decomposed).unitary(qubit_order=qubits), cirq.unitary(gate), atol=1e-8
+    )
