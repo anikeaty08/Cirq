@@ -106,7 +106,7 @@ class XXPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self.exponent == 1:
             return 'XX'
-        return f'XX**{self._exponent!r}'
+        return f'XX**{eigen_gate._exponent_str(self._exponent, use_repr=True)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:
@@ -192,7 +192,7 @@ class YYPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'YY'
-        return f'YY**{self._exponent!r}'
+        return f'YY**{eigen_gate._exponent_str(self._exponent, use_repr=True)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:
@@ -272,7 +272,7 @@ class ZZPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'ZZ'
-        return f'ZZ**{self._exponent}'
+        return f'ZZ**{eigen_gate._exponent_str(self._exponent)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:

@@ -351,6 +351,25 @@ class EigenGate(raw_types.Gate):
         return frozenset()
 
 
+def _exponent_str(exponent: value.TParamVal, *, use_repr: bool = False) -> str:
+    """Formats a gate exponent for use after `**` in a gate's `__str__`.
+
+    Symbolic exponents that are not a single symbol or number (e.g. `x + 1` or `x/2`) are wrapped
+    in parentheses, so that `str(cirq.X**(x + 1))` gives `X**(x + 1)` instead of `X**x + 1`.
+
+    Args:
+        exponent: The exponent to format.
+        use_repr: Whether to format the exponent with `repr` instead of `str`.
+
+    Returns:
+        The formatted exponent.
+    """
+    text = repr(exponent) if use_repr else str(exponent)
+    if isinstance(exponent, sympy.Basic) and not exponent.is_Atom:
+        return f'({text})'
+    return text
+
+
 def _lcm(vals: Iterable[int]) -> int:
     t = 1
     for r in vals:

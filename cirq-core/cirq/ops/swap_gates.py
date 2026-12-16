@@ -154,7 +154,7 @@ class SwapPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate)
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'SWAP'
-        return f'SWAP**{self._exponent}'
+        return f'SWAP**{eigen_gate._exponent_str(self._exponent)}'
 
     def __repr__(self) -> str:
         e = proper_repr(self._exponent)
@@ -283,7 +283,7 @@ class ISwapPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate
             return 'ISWAP'
         if self._exponent == -1:
             return 'ISWAP_INV'
-        return f'ISWAP**{self._exponent}'
+        return f'ISWAP**{eigen_gate._exponent_str(self._exponent)}'
 
     def __repr__(self) -> str:
         e = proper_repr(self._exponent)

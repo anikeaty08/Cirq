@@ -397,3 +397,50 @@ class WeightedZPowGate(cirq.EigenGate, cirq.testing.SingleQubitGate):
 )
 def test_equal_up_to_global_phase(gate1, gate2, eq_up_to_global_phase) -> None:
     assert cirq.equal_up_to_global_phase(gate1, gate2) == eq_up_to_global_phase
+
+
+def test_exponent_str() -> None:
+    x, y = sympy.symbols('x y')
+    assert cirq.ops.eigen_gate._exponent_str(0.5) == '0.5'
+    assert cirq.ops.eigen_gate._exponent_str(-1) == '-1'
+    assert cirq.ops.eigen_gate._exponent_str(x) == 'x'
+    assert cirq.ops.eigen_gate._exponent_str(sympy.Integer(2)) == '2'
+    assert cirq.ops.eigen_gate._exponent_str(x + 1) == '(x + 1)'
+    assert cirq.ops.eigen_gate._exponent_str(x / 2) == '(x/2)'
+    assert cirq.ops.eigen_gate._exponent_str(-x) == '(-x)'
+    assert cirq.ops.eigen_gate._exponent_str(x * y, use_repr=True) == '(x*y)'
+
+
+@pytest.mark.parametrize(
+    'gate, expected',
+    [
+        (cirq.X ** (sympy.Symbol('y') + 1), 'X**(y + 1)'),
+        (cirq.Y ** (sympy.Symbol('x') / 2), 'Y**(x/2)'),
+        (cirq.Z ** (2 * sympy.Symbol('x')), 'Z**(2*x)'),
+        (cirq.H ** (sympy.Symbol('x') / 2), 'H**(x/2)'),
+        (cirq.CZ ** (sympy.Symbol('x') - 1), 'CZ**(x - 1)'),
+        (cirq.CNOT ** (sympy.Symbol('x') - 1), 'CNOT**(x - 1)'),
+        (cirq.CY ** (sympy.Symbol('x') - 1), 'CY**(x - 1)'),
+        (cirq.XX ** (sympy.Symbol('x') + 1), 'XX**(x + 1)'),
+        (cirq.YY ** (sympy.Symbol('x') + 1), 'YY**(x + 1)'),
+        (cirq.ZZ ** (sympy.Symbol('x') + 1), 'ZZ**(x + 1)'),
+        (cirq.SWAP ** (sympy.Symbol('x') + 1), 'SWAP**(x + 1)'),
+        (cirq.ISWAP ** (sympy.Symbol('x') + 1), 'ISWAP**(x + 1)'),
+        (cirq.CCZ ** (sympy.Symbol('x') + 1), 'CCZ**(x + 1)'),
+        (cirq.TOFFOLI ** (sympy.Symbol('x') + 1), 'TOFFOLI**(x + 1)'),
+        (
+            cirq.PhasedISwapPowGate(phase_exponent=0.25, exponent=sympy.Symbol('x') + 1),
+            'PhasedISWAP**(x + 1)',
+        ),
+        (
+            cirq.PhasedXPowGate(phase_exponent=0.25, exponent=sympy.Symbol('x') + 1),
+            'PhX(0.25)**(x + 1)',
+        ),
+        # Single symbols and numbers are not wrapped in parentheses.
+        (cirq.X ** sympy.Symbol('x'), 'X**x'),
+        (cirq.CZ**0.5, 'CZ**0.5'),
+        (cirq.Z**-0.3, 'Z**-0.3'),
+    ],
+)
+def test_str_of_gate_with_symbolic_exponent(gate, expected) -> None:
+    assert str(gate) == expected

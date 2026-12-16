@@ -166,7 +166,7 @@ class CCZPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'CCZ'
-        return f'CCZ**{self._exponent}'
+        return f'CCZ**{eigen_gate._exponent_str(self._exponent)}'
 
     def _num_qubits_(self) -> int:
         return 3
@@ -474,7 +474,7 @@ class CCXPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'TOFFOLI'
-        return f'TOFFOLI**{self._exponent}'
+        return f'TOFFOLI**{eigen_gate._exponent_str(self._exponent)}'
 
     def _num_qubits_(self) -> int:
         return 3
@@ -620,7 +620,7 @@ class CCYPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'CCY'
-        return f'CCY**{self._exponent}'
+        return f'CCY**{eigen_gate._exponent_str(self._exponent)}'
 
     def _num_qubits_(self) -> int:
         return 3

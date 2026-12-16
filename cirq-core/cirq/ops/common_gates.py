@@ -276,7 +276,7 @@ class XPowGate(eigen_gate.EigenGate):
         if self._global_shift == 0:
             if self._exponent == 1:
                 return 'X'
-            return f'X**{self._exponent}'
+            return f'X**{eigen_gate._exponent_str(self._exponent)}'
         return f'XPowGate(exponent={self._exponent}, global_shift={self._global_shift!r})'
 
     def __repr__(self) -> str:
@@ -521,7 +521,7 @@ class YPowGate(eigen_gate.EigenGate):
         if self._global_shift == 0:
             if self._exponent == 1:
                 return 'Y'
-            return f'Y**{self._exponent}'
+            return f'Y**{eigen_gate._exponent_str(self._exponent)}'
         return f'YPowGate(exponent={self._exponent}, global_shift={self._global_shift!r})'
 
     def __repr__(self) -> str:
@@ -824,7 +824,7 @@ class ZPowGate(eigen_gate.EigenGate):
                 return 'S**-1'
             if self._exponent == 1:
                 return 'Z'
-            return f'Z**{self._exponent}'
+            return f'Z**{eigen_gate._exponent_str(self._exponent)}'
         return f'ZPowGate(exponent={self._exponent}, global_shift={self._global_shift!r})'
 
     def __repr__(self) -> str:
@@ -1027,7 +1027,7 @@ class HPowGate(eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'H'
-        return f'H**{self._exponent}'
+        return f'H**{eigen_gate._exponent_str(self._exponent)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:
@@ -1182,7 +1182,7 @@ class CZPowGate(gate_features.InterchangeableQubitsGate, eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'CZ'
-        return f'CZ**{self._exponent!r}'
+        return f'CZ**{eigen_gate._exponent_str(self._exponent, use_repr=True)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:
@@ -1356,7 +1356,7 @@ class CXPowGate(eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'CNOT'
-        return f'CNOT**{self._exponent!r}'
+        return f'CNOT**{eigen_gate._exponent_str(self._exponent, use_repr=True)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:
@@ -1515,7 +1515,7 @@ class CYPowGate(eigen_gate.EigenGate):
     def __str__(self) -> str:
         if self._exponent == 1:
             return 'CY'
-        return f'CY**{self._exponent!r}'
+        return f'CY**{eigen_gate._exponent_str(self._exponent, use_repr=True)}'
 
     def __repr__(self) -> str:
         if self._global_shift == 0:

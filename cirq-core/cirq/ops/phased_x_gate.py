@@ -28,7 +28,7 @@ import sympy
 import cirq
 from cirq import protocols, value
 from cirq._compat import proper_repr
-from cirq.ops import raw_types
+from cirq.ops import eigen_gate, raw_types
 
 
 @value.value_equality(approximate=True)
@@ -212,7 +212,7 @@ class PhasedXPowGate(raw_types.Gate):
         info = protocols.circuit_diagram_info(self)
         if info.exponent == 1:
             return info.wire_symbols[0]
-        return f'{info.wire_symbols[0]}**{info.exponent}'
+        return f'{info.wire_symbols[0]}**{eigen_gate._exponent_str(info.exponent)}'
 
     def __repr__(self) -> str:
         args = [f'phase_exponent={proper_repr(self.phase_exponent)}']

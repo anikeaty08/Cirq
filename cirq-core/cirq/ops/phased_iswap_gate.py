@@ -204,7 +204,7 @@ class PhasedISwapPowGate(eigen_gate.EigenGate):
         if self._global_shift == 0:
             if self.exponent == 1:
                 return 'PhasedISWAP'
-            return f'PhasedISWAP**{self.exponent}'
+            return f'PhasedISWAP**{eigen_gate._exponent_str(self.exponent)}'
         return f'PhasedISWAP(exponent={self._exponent}, global_shift={self._global_shift!r})'
 
     def __repr__(self) -> str:
