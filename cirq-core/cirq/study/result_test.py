@@ -498,3 +498,27 @@ def test_json_unpack_compat() -> None:
             )
         },
     )
+
+
+@pytest.mark.parametrize('num_digits', [2, 63, 64, 100])
+def test_default_folding_of_qudit_digits_is_consistent(num_digits) -> None:
+    # The last qudit measured 2, the one before it measured 1.
+    digits = np.zeros(num_digits, dtype=np.int64)
+    digits[-2:] = [1, 2]
+    result = cirq.ResultDict(
+        params=cirq.ParamResolver({}), records={'m': digits.reshape(1, 1, num_digits)}
+    )
+    expected = 1 * 2 + 2
+    assert result.histogram(key='m') == collections.Counter({expected: 1})
+    assert result.multi_measurement_histogram(keys=['m']) == collections.Counter({(expected,): 1})
+    assert result.data['m'].tolist() == [expected]
+
+
+def test_default_folding_of_bits_is_unchanged() -> None:
+    bits = np.array([[1, 0, 1, 1], [0, 1, 1, 0]], dtype=np.int8)
+    result = cirq.ResultDict(params=cirq.ParamResolver({}), measurements={'m': bits})
+    expected = [cirq.big_endian_bits_to_int(row) for row in bits]
+    assert result.histogram(key='m') == collections.Counter(expected)
+    assert result.multi_measurement_histogram(keys=['m']) == collections.Counter(
+        (e,) for e in expected
+    )

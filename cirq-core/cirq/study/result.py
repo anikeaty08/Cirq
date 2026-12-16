@@ -37,6 +37,25 @@ T = TypeVar('T')
 TMeasurementKey = Union[str, 'cirq.Qid', Iterable['cirq.Qid']]
 
 
+def _big_endian_base_2_int(digits: Iterable[Any]) -> int:
+    """Returns `sum(d_i * 2**i)` for the given big-endian digits.
+
+    For bits this is the same as `cirq.big_endian_bits_to_int`. Unlike that function, digits
+    larger than 1 (e.g. from qudit measurements) are not treated as 1, so the result matches the
+    default folding used by `Result.histogram` and `Result.data`.
+
+    Args:
+        digits: Descending digits, with the 1s digit at the end.
+
+    Returns:
+        The folded integer.
+    """
+    result = 0
+    for digit in digits:
+        result = 2 * result + int(digit)
+    return result
+
+
 def _tuple_of_big_endian_int(bit_groups: Iterable[Any]) -> tuple[int, ...]:
     """Returns the big-endian integers specified by groups of bits.
 
@@ -47,7 +66,7 @@ def _tuple_of_big_endian_int(bit_groups: Iterable[Any]) -> tuple[int, ...]:
     Returns:
         A tuple containing the integer for each group.
     """
-    return tuple(value.big_endian_bits_to_int(bits) for bits in bit_groups)
+    return tuple(_big_endian_base_2_int(bits) for bits in bit_groups)
 
 
 def _bitstring(vals: Iterable[Any]) -> str:
@@ -351,7 +370,7 @@ class Result(abc.ABC):
                     lambda digits: value.big_endian_digits_to_int(digits, base=fold_base),
                 )
             else:
-                fold_func = cast(Callable[[tuple], T], value.big_endian_bits_to_int)
+                fold_func = cast(Callable[[tuple], T], _big_endian_base_2_int)
         return self.multi_measurement_histogram(keys=[key], fold_func=lambda e: fold_func(e[0]))
 
     def __eq__(self, other: Any) -> bool:
