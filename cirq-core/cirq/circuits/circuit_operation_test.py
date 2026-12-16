@@ -1346,6 +1346,28 @@ def test_unitary_of_single_qubit_circuit_op() -> None:
         protocols.unitary(cirq.CircuitOperation(c1))
 
 
+@pytest.mark.parametrize(
+    'circuit',
+    [
+        cirq.FrozenCircuit(cirq.global_phase_operation(1j), cirq.Z(cirq.LineQubit(0))),
+        cirq.FrozenCircuit(cirq.H(cirq.LineQubit(0)), cirq.global_phase_operation(-1j)),
+        cirq.FrozenCircuit(
+            cirq.X(cirq.LineQubit(0)) ** 0.3,
+            cirq.global_phase_operation(1j),
+            cirq.global_phase_operation(np.exp(0.2j)),
+            cirq.T(cirq.LineQubit(0)),
+        ),
+        cirq.FrozenCircuit(cirq.global_phase_operation(1j)),
+    ],
+)
+@pytest.mark.parametrize('repetitions', [1, 3, -1])
+def test_unitary_of_circuit_op_with_global_phase(circuit, repetitions) -> None:
+    op = cirq.CircuitOperation(circuit, repetitions=repetitions)
+    expected = np.linalg.matrix_power(cirq.unitary(circuit), repetitions)
+    np.testing.assert_allclose(cirq.unitary(op), expected, atol=1e-8)
+    np.testing.assert_allclose(cirq.Circuit(op).unitary(), expected, atol=1e-8)
+
+
 def test_control_keys_respects_internal_measurement_order() -> None:
     q = cirq.LineQubit(0)
 

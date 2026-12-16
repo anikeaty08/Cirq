@@ -23,7 +23,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Callable, Iterator, Mapping, Sequence, Set
-from functools import cached_property, reduce
+from functools import cached_property
 from typing import Any, cast, TYPE_CHECKING, TypeAlias
 
 import numpy as np
@@ -324,7 +324,12 @@ class CircuitOperation(ops.Operation):
         unitaries = [protocols.unitary(op) for op in self.circuit.all_operations()]
         dim = max((u.shape for u in unitaries), default=(1,))[0]
         u = np.eye(dim, dtype=np.complex128)
-        u = reduce(lambda u1, u2: np.dot(u1, u2, out=u), reversed(unitaries), u)
+        for op_unitary in unitaries:
+            if op_unitary.shape == (1, 1):
+                # Operations on zero qubits (e.g. global phases) contribute a scalar factor.
+                u = op_unitary[0, 0] * u
+            else:
+                u = op_unitary @ u
 
         if self.repetitions != 1:
             u = np.linalg.matrix_power(u, self.repetitions)
