@@ -67,33 +67,25 @@ def stratified_circuit(
     # Normalize categories into classifier functions.
     classifiers = _get_classifiers(circuit, categories)
 
-    # Try the algorithm with each permutation of the classifiers.
-    smallest_depth = protocols.num_qubits(circuit) * len(circuit) + 1
-    shortest_stratified_circuit = circuits.Circuit()
+    # Try the algorithm with each permutation of the classifiers, and keep the shortest solution.
+    # Ties are broken in favor of the solution found first.
+    context = context or transformer_api.TransformerContext()
+    solutions: list[cirq.Circuit] = []
     reversed_circuit = transformer_primitives.reverse_circuit(circuit)
     for ordered_classifiers in itertools.permutations(classifiers):
-        solution = _stratify_circuit(
-            circuit,
-            classifiers=ordered_classifiers,
-            context=context or transformer_api.TransformerContext(),
+        solutions.append(
+            _stratify_circuit(circuit, classifiers=ordered_classifiers, context=context)
         )
-        if len(solution) < smallest_depth:
-            shortest_stratified_circuit = solution
-            smallest_depth = len(solution)
 
         # Do the same thing, except this time in reverse. This helps for some
         # circuits because it inserts operations at the end instead of at the
         # beginning.
         solution = _stratify_circuit(
-            reversed_circuit,
-            classifiers=ordered_classifiers,
-            context=context or transformer_api.TransformerContext(),
+            reversed_circuit, classifiers=ordered_classifiers, context=context
         )
-        if len(solution) < smallest_depth:
-            shortest_stratified_circuit = transformer_primitives.reverse_circuit(solution)
-            smallest_depth = len(solution)
+        solutions.append(transformer_primitives.reverse_circuit(solution))
 
-    return shortest_stratified_circuit
+    return min(solutions, key=len)
 
 
 def _stratify_circuit(

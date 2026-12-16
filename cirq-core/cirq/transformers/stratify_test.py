@@ -14,6 +14,7 @@
 
 from __future__ import annotations
 
+import numpy as np
 import pytest
 
 import cirq
@@ -447,3 +448,21 @@ def test_unclassified_ops():
     classifiers = []
     with pytest.raises(ValueError, match='not identified by any classifier'):
         cirq.transformers.stratify._get_op_class(op, classifiers)
+
+
+def test_stratify_circuit_with_only_zero_qubit_ops():
+    circuit = cirq.Circuit(cirq.global_phase_operation(1j))
+    stratified = cirq.stratified_circuit(circuit)
+    cirq.testing.assert_same_circuits(stratified, circuit)
+    np.testing.assert_allclose(stratified.unitary(), circuit.unitary())
+
+
+def test_stratify_does_not_drop_ops_when_moments_are_added():
+    q = cirq.LineQubit(0)
+    global_phase = cirq.global_phase_operation(1j)
+    circuit = cirq.Circuit(cirq.Moment(cirq.X(q), global_phase))
+    stratified = cirq.stratified_circuit(circuit, categories=[lambda op: not op.qubits, cirq.X])
+    cirq.testing.assert_same_circuits(
+        stratified, cirq.Circuit(cirq.Moment(global_phase), cirq.Moment(cirq.X(q)))
+    )
+    np.testing.assert_allclose(stratified.unitary(), circuit.unitary())
