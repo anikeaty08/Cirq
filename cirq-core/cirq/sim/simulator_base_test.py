@@ -464,3 +464,58 @@ def test_simulate_unresolved_parameter_raises() -> None:
         match=r'Circuit contains ops whose symbols were not specified in the parameter sweep\.',
     ):
         sim.simulate(circuit)
+
+
+@pytest.mark.parametrize(
+    'simulator, make_state',
+    [
+        (cirq.Simulator(seed=1), cirq.StateVectorSimulationState),
+        (cirq.Simulator(seed=1, split_untangled_states=False), cirq.StateVectorSimulationState),
+        (cirq.DensityMatrixSimulator(seed=1), cirq.DensityMatrixSimulationState),
+        (cirq.CliffordSimulator(seed=1), cirq.StabilizerChFormSimulationState),
+    ],
+)
+def test_simulation_does_not_modify_initial_state(simulator, make_state) -> None:
+    q0, q1 = cirq.LineQubit.range(2)
+    t = sympy.Symbol('t')
+    circuit = cirq.Circuit(
+        cirq.H(q0), cirq.CNOT(q0, q1), cirq.X(q1) ** t, cirq.measure(q0, q1, key='m')
+    )
+    initial_state = make_state(qubits=(q0, q1), initial_state=0)
+    expected = cirq.final_state_vector(cirq.Circuit(), qubit_order=(q0, q1))
+
+    def assert_unchanged():
+        if isinstance(initial_state, cirq.StabilizerChFormSimulationState):
+            state_vector = initial_state.state.state_vector()
+        elif isinstance(initial_state, cirq.DensityMatrixSimulationState):
+            state_vector = np.diagonal(initial_state.target_tensor.reshape(4, 4))
+        else:
+            state_vector = initial_state.target_tensor.reshape(4)
+        np.testing.assert_allclose(state_vector, expected, atol=1e-8)
+        assert initial_state.log_of_measurement_results == {}
+        assert initial_state.param_resolver == cirq.ParamResolver({})
+
+    simulator.simulate(circuit, param_resolver={'t': 1}, initial_state=initial_state)
+    assert_unchanged()
+    results = simulator.simulate_sweep(
+        circuit, cirq.Points('t', [0, 1]), initial_state=initial_state
+    )
+    assert len(results) == 2
+    assert_unchanged()
+
+    # The same state can be reused and gives the same results each time.
+    result1 = simulator.simulate(circuit, param_resolver={'t': 0}, initial_state=initial_state)
+    result2 = simulator.simulate(circuit, param_resolver={'t': 0}, initial_state=initial_state)
+    m1, m2 = result1.measurements['m'], result2.measurements['m']
+    assert m1[0] == m1[1] and m2[0] == m2[1]
+
+
+def test_simulate_with_simulation_state_copies_it_once() -> None:
+    sim = CountingSimulator()
+    initial_state = CountingSimulationState(state=0, qubits=(q0,), classical_data=None)
+    r = sim.simulate(cirq.Circuit(cirq.X(q0)), initial_state=initial_state)
+    assert isinstance(r._final_simulator_state, CountingSimulationState)
+    assert r._final_simulator_state.gate_count == 1
+    assert r._final_simulator_state.copy_count == 1
+    assert initial_state.gate_count == 0
+    assert initial_state.copy_count == 0

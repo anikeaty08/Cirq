@@ -337,7 +337,11 @@ class SimulatorBase(
         qubits = ops.QubitOrder.as_qubit_order(qubit_order).order_for(
             q for q in program.all_qubits() if not isinstance(q, ops.VariableQid)
         )
-        initial_state = 0 if initial_state is None else initial_state
+        if initial_state is None:
+            initial_state = 0
+        elif isinstance(initial_state, SimulationStateBase):
+            # Simulate on a copy, so that the caller's state is not modified.
+            initial_state = initial_state.copy()
         sim_state = self._create_simulation_state(initial_state, qubits)
         prefix, suffix = (
             split_into_matching_protocol_then_general(program, sweep_prefixable)
