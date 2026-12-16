@@ -1451,3 +1451,41 @@ def test_sweep_unparameterized_prefix_not_repeated_even_non_unitaries() -> None:
     simulator.simulate_sweep(program=circuit, params=params)
     assert op1.count == 1
     assert op2.count == 2
+
+
+@pytest.mark.parametrize('split', [True, False])
+@pytest.mark.parametrize(
+    'zero_qubit_op',
+    [
+        cirq.global_phase_operation(1j),
+        cirq.global_phase_operation(-1),
+        cirq.MatrixGate(np.array([[1j]]), qid_shape=()).on(),
+        cirq.PauliString(coefficient=-1),
+        cirq.GlobalPhaseGate(-1).with_probability(0.5).on(),
+        cirq.KrausChannel([np.array([[1.0]])]).on(),
+    ],
+)
+def test_simulate_zero_qubit_operations(split, zero_qubit_op):
+    q = cirq.LineQubit(0)
+    simulator = cirq.DensityMatrixSimulator(split_untangled_states=split)
+    expected = np.array([[0, 0], [0, 1]])
+
+    circuit = cirq.Circuit(cirq.X(q), zero_qubit_op)
+    result = simulator.simulate(circuit)
+    np.testing.assert_allclose(result.final_density_matrix, expected, atol=1e-6)
+
+    result = simulator.simulate(cirq.Circuit(zero_qubit_op, cirq.X(q)))
+    np.testing.assert_allclose(result.final_density_matrix, expected, atol=1e-6)
+
+    result = simulator.simulate(cirq.Circuit(zero_qubit_op))
+    np.testing.assert_allclose(result.final_density_matrix, [[1]], atol=1e-6)
+
+    samples = simulator.run(circuit + cirq.measure(q, key='m'), repetitions=3)
+    np.testing.assert_array_equal(samples.records['m'], [[[1]]] * 3)
+
+
+def test_noisy_sample_with_global_phase():
+    q = cirq.LineQubit(0)
+    circuit = cirq.Circuit(cirq.X(q), cirq.global_phase_operation(1j), cirq.measure(q, key='m'))
+    result = cirq.sample(circuit, noise=cirq.depolarize(0.0), repetitions=3)
+    np.testing.assert_array_equal(result.records['m'], [[[1]]] * 3)

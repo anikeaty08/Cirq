@@ -342,3 +342,21 @@ def test_apply_mixture_apply_unitary_not_implemented() -> None:
                 auxiliary_buffer1=aux_buf1,
             ),
         )
+
+
+@pytest.mark.parametrize(
+    'val', [cirq.GlobalPhaseGate(1j), cirq.GlobalPhaseGate(-1).with_probability(0.5)]
+)
+def test_apply_mixture_zero_qubits(val) -> None:
+    args = cirq.ApplyMixtureArgs(
+        target_tensor=np.array(0.5 + 0j),
+        out_buffer=np.zeros((), dtype=complex),
+        auxiliary_buffer0=np.zeros((), dtype=complex),
+        auxiliary_buffer1=np.zeros((), dtype=complex),
+        left_axes=[],
+        right_axes=[],
+    )
+    result = cirq.apply_mixture(val, args)
+    assert isinstance(result, np.ndarray)
+    assert result.shape == ()
+    np.testing.assert_allclose(result, 0.5)

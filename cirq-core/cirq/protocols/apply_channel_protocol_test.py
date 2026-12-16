@@ -312,3 +312,30 @@ def test_apply_channel_apply_unitary_not_implemented() -> None:
                 auxiliary_buffer1=aux_buf1,
             ),
         )
+
+
+def _zero_dim_channel_args() -> cirq.ApplyChannelArgs:
+    return cirq.ApplyChannelArgs(
+        target_tensor=np.array(0.5 + 0j),
+        out_buffer=np.zeros((), dtype=complex),
+        auxiliary_buffer0=np.zeros((), dtype=complex),
+        auxiliary_buffer1=np.zeros((), dtype=complex),
+        left_axes=[],
+        right_axes=[],
+    )
+
+
+@pytest.mark.parametrize(
+    'val',
+    [
+        cirq.GlobalPhaseGate(1j),
+        cirq.MatrixGate(np.array([[-1j]]), qid_shape=()),
+        cirq.KrausChannel([np.array([[1.0]])]),
+        cirq.GlobalPhaseGate(-1).with_probability(0.5),
+    ],
+)
+def test_apply_channel_zero_qubits(val) -> None:
+    result = cirq.apply_channel(val, _zero_dim_channel_args())
+    assert isinstance(result, np.ndarray)
+    assert result.shape == ()
+    np.testing.assert_allclose(result, 0.5)

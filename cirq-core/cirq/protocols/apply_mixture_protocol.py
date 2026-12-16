@@ -322,7 +322,9 @@ def _apply_unitary_strat(
 
     # cast is ok, is_density_matrix being false tells us right_axes isn't None.
     right_args = ApplyUnitaryArgs(
-        target_tensor=np.conjugate(left_result),
+        # Pass `out` so the result is an array even for 0-dimensional tensors (operations on
+        # zero qubits), for which `np.conjugate` would otherwise return a numpy scalar.
+        target_tensor=np.conjugate(left_result, out=np.empty_like(left_result)),
         available_buffer=args.auxiliary_buffer0,
         axes=cast(tuple[int], args.right_axes),
     )
@@ -341,7 +343,7 @@ def _apply_mixture_from_mixture_strat(
     prob_mix = method()
     if prob_mix is NotImplemented or prob_mix is None:
         return None
-    args.out_buffer[:] = 0
+    args.out_buffer[...] = 0
     np.copyto(dst=args.auxiliary_buffer1, src=args.target_tensor)
     for prob, op in prob_mix:
         np.copyto(dst=args.target_tensor, src=args.auxiliary_buffer1)

@@ -285,7 +285,9 @@ def _apply_unitary(val: Any, args: ApplyChannelArgs) -> np.ndarray | None:
     if left_result is None:
         return None
     right_args = ApplyUnitaryArgs(
-        target_tensor=np.conjugate(left_result),
+        # Pass `out` so the result is an array even for 0-dimensional tensors (operations on
+        # zero qubits), for which `np.conjugate` would otherwise return a numpy scalar.
+        target_tensor=np.conjugate(left_result, out=np.empty_like(left_result)),
         available_buffer=args.out_buffer,
         axes=args.right_axes,
     )
@@ -297,7 +299,7 @@ def _apply_unitary(val: Any, args: ApplyChannelArgs) -> np.ndarray | None:
 def _apply_kraus(kraus: tuple[np.ndarray] | Sequence[Any], args: ApplyChannelArgs) -> np.ndarray:
     """Directly apply the Kraus operators to the target tensor."""
     # Initialize output.
-    args.out_buffer[:] = 0
+    args.out_buffer[...] = 0
     # Stash initial state into buffer0.
     np.copyto(dst=args.auxiliary_buffer0, src=args.target_tensor)
 
